@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบร้านอาหาร</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f0f0f;--surface:#181818;--surface2:#222;--border:#2e2e2e;--accent:#f5a623;--green:#3ecf8e;--red:#f44;--blue:#4a9eff;--text:#f0f0f0;--muted:#888;--font:'Noto Sans Thai',sans-serif;--mono:'IBM Plex Mono',monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh}
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 30% 50%,#1a1200,#0f0f0f 60%)}
+.login-box{width:380px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;text-align:center}
+.login-logo{font-size:3rem;margin-bottom:8px}
+.login-title{font-size:1.4rem;font-weight:700;color:var(--accent);margin-bottom:4px}
+.login-sub{color:var(--muted);font-size:.85rem;margin-bottom:32px}
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.role-btn{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px 10px;cursor:pointer;transition:all .2s;text-align:center;color:var(--text);font-family:var(--font);font-size:.9rem}
+.role-btn:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 4px 20px rgba(245,166,35,.15)}
+.role-icon{font-size:1.8rem;display:block;margin-bottom:6px}
+.role-label{font-weight:600;display:block}
+.role-desc{font-size:.75rem;color:var(--muted);display:block;margin-top:2px}
+#app{display:none;min-height:100vh}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+.topbar-brand{font-weight:700;font-size:1.1rem;color:var(--accent);flex:1}
+.topbar-role{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:.8rem;color:var(--muted)}
+.logout-btn{background:transparent;border:1px solid var(--border);border-radius:8px;padding:6px 14px;color:var(--muted);cursor:pointer;font-family:var(--font);font-size:.85rem;transition:all .15s}
+.logout-btn:hover{border-color:var(--red);color:var(--red)}
+.main-layout{display:flex;min-height:calc(100vh - 56px)}
+.sidebar{width:200px;background:var(--surface);border-right:1px solid var(--border);padding:16px 0;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;font-size:.9rem;color:var(--muted);transition:all .15s;border-left:3px solid transparent}
+.nav-item:hover{color:var(--text);background:var(--surface2)}
+.nav-item.active{color:var(--accent);background:rgba(245,166,35,.07);border-left-color:var(--accent)}
+.nav-icon{font-size:1.1rem;width:20px;text-align:center}
+.content{flex:1;padding:28px;overflow-y:auto}
+h2{font-size:1.3rem;font-weight:700;margin-bottom:20px}
+h3{font-size:.85rem;font-weight:600;margin-bottom:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.stat-label{font-size:.8rem;color:var(--muted);margin-bottom:6px}
+.stat-value{font-size:1.8rem;font-weight:700;font-family:var(--mono)}
+.stat-value.green{color:var(--green)}.stat-value.accent{color:var(--accent)}.stat-value.blue{color:var(--blue)}.stat-value.red{color:var(--red)}
+.stat-sub{font-size:.78rem;color:var(--muted);margin-top:4px}
+.btn{padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-family:var(--font);font-size:.88rem;font-weight:500;transition:all .15s}
+.btn-primary{background:var(--accent);color:#000}.btn-primary:hover{background:#ffc04d}
+.btn-danger{background:var(--red);color:#fff}
+.btn-success{background:var(--green);color:#000}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:5px 10px;font-size:.8rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600}
+.badge-pending{background:rgba(255,170,0,.15);color:#fa0}
+.badge-cooking{background:rgba(74,158,255,.15);color:var(--blue)}
+.badge-done{background:rgba(62,207,142,.15);color:var(--green)}
+.badge-paid{background:rgba(100,100,100,.2);color:var(--muted)}
+.badge-cancelled{background:rgba(255,68,68,.15);color:var(--red)}
+.badge-empty{background:rgba(62,207,142,.12);color:var(--green)}
+.badge-occupied{background:rgba(245,166,35,.15);color:var(--accent)}
+input,select,textarea{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:.9rem;padding:9px 12px;width:100%;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:5px}
+.fg{margin-bottom:14px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 14px;text-align:left;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
+td{padding:12px 14px;font-size:.9rem;border-bottom:1px solid rgba(255,255,255,.04)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.table-map{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;max-width:700px}
+.table-card{background:var(--surface2);border:2px solid var(--border);border-radius:10px;padding:16px 10px;text-align:center;cursor:pointer;transition:all .2s}
+.table-card.occupied{border-color:var(--accent);background:rgba(245,166,35,.07)}
+.table-card.empty:hover{border-color:var(--green)}
+.t-num{font-size:1.4rem;font-weight:700;font-family:var(--mono)}
+.t-status{font-size:.75rem;margin-top:4px}
+.t-info{font-size:.78rem;color:var(--muted);margin-top:4px}
+.order-item{display:flex;align-items:center;gap:10px;padding:10px;background:var(--surface2);border-radius:8px;margin-bottom:8px}
+.oi-name{flex:1;font-size:.9rem}
+.oi-qty{font-family:var(--mono);color:var(--accent);font-weight:600}
+.oi-price{font-family:var(--mono);color:var(--muted)}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.menu-card{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:all .2s;position:relative}
+.menu-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.menu-card.selected{border-color:var(--accent);background:rgba(245,166,35,.07)}
+.menu-card.out{opacity:.4;cursor:not-allowed}
+.m-emoji{font-size:2rem;display:block;margin-bottom:6px}
+.m-name{font-size:.88rem;font-weight:600}
+.m-price{font-size:.82rem;color:var(--accent);font-family:var(--mono);margin-top:3px}
+.out-badge{position:absolute;top:6px;right:6px;background:var(--red);color:#fff;font-size:.65rem;padding:2px 6px;border-radius:4px}
+.kitchen-card{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}
+.kitchen-card.urgent{border-color:var(--red)}.kitchen-card.normal{border-color:var(--accent)}
+.kh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.kt{font-weight:700;font-size:1.1rem}.ktm{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.notif{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:14px 20px;z-index:9999;animation:slideIn .3s ease;max-width:300px;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+@keyframes slideIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;width:90%;max-width:480px;max-height:85vh;overflow-y:auto}
+.modal-title{font-size:1.1rem;font-weight:700;margin-bottom:20px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+.loader{text-align:center;padding:40px;color:var(--muted)}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:10px}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bar{background:var(--accent);border-radius:4px 4px 0 0;width:100%;min-height:0;transition:height .5s ease}
+.bar.today{background:var(--green)}
+.bar.empty{background:var(--border);min-height:4px}
+.bar-label{font-size:.68rem;color:var(--muted);font-family:var(--mono);text-align:center}
+.bar-val{font-size:.68rem;color:var(--accent);font-family:var(--mono)}
+.bar-val.zero{color:var(--border)}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+@media(max-width:768px){.sidebar{display:none}.g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}.table-map{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">🍜</div>
+    <div class="login-title">ร้านลาบอีสานสุขใจ</div>
+    <div class="login-sub">เลือกบทบาทของคุณเพื่อเข้าสู่ระบบ</div>
+    <div class="role-grid">
+      <div class="role-btn" onclick="login('owner')">
+        <span class="role-icon">👑</span><span class="role-label">เจ้าของร้าน</span>
+        <span class="role-desc">จัดการทั้งระบบ</span>
+      </div>
+      <div class="role-btn" onclick="login('front')">
+        <span class="role-icon">🛎️</span><span class="role-label">พนักงานหน้าร้าน</span>
+        <span class="role-desc">จัดการโต๊ะ &amp; ชำระเงิน</span>
+      </div>
+      <div class="role-btn" onclick="login('kitchen')">
+        <span class="role-icon">👨‍🍳</span><span class="role-label">พนักงานครัว</span>
+        <span class="role-desc">รับและจัดการออเดอร์</span>
+      </div>
+      <div class="role-btn" onclick="login('customer')">
+        <span class="role-icon">😊</span><span class="role-label">ลูกค้า (โต๊ะ 3)</span>
+        <span class="role-desc">สั่งอาหาร &amp; ติดตาม</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-brand">🍜 ร้านลาบอีสานสุขใจ</div>
+    <div class="topbar-role" id="role-label"></div>
+    <button class="logout-btn" onclick="logout()">ออกจากระบบ</button>
+  </div>
+  <div class="main-layout">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+let currentRole = null;
+let cart = [];
+const CUSTOMER_TABLE = 3;
+
+const roleNavs = {
+  owner:    [{id:'dashboard',icon:'📊',label:'แดชบอร์ด & รายงาน'},{id:'menu-mgmt',icon:'🍽️',label:'เมนูอาหาร'},{id:'orders-all',icon:'📋',label:'ออเดอร์ทั้งหมด'},{id:'tables-view',icon:'🪑',label:'แผนผังโต๊ะ'},{id:'staff-mgmt',icon:'👥',label:'พนักงาน'}],
+  front:    [{id:'tables-front',icon:'🪑',label:'โต๊ะอาหาร'},{id:'orders-front',icon:'📋',label:'ออเดอร์'},{id:'payment',icon:'💳',label:'ชำระเงิน'}],
+  kitchen:  [{id:'kitchen',icon:'👨‍🍳',label:'คิวครัว'},{id:'stock',icon:'📦',label:'สต๊อก'}],
+  customer: [{id:'cust-order',icon:'🛒',label:'สั่งอาหาร'},{id:'cust-track',icon:'🔍',label:'ติดตาม'},{id:'cust-history',icon:'📜',label:'ประวัติ'}],
+};
+const roleLabels = {owner:'เจ้าของร้าน',front:'พนักงานหน้าร้าน',kitchen:'พนักงานครัว',customer:'ลูกค้า'};
+
+// ========== API ==========
+async function api(path, opts={}) {
+  try {
+    const r    = await fetch(API + path, { headers:{'Content-Type':'application/json'}, ...opts });
+    const json = await r.json();
+    if (json && typeof json === 'object' && 'success' in json) return json.data !== undefined ? json.data : json;
+    return json;
+  } catch(e) { notify('เชื่อมต่อ API ไม่ได้: ' + e.message, '❌'); return null; }
+}
+async function apiRaw(path, opts={}) {
+  try {
+    const r = await fetch(API + path, { headers:{'Content-Type':'application/json'}, ...opts });
+    return await r.json();
+  } catch(e) { return {success:false, message:e.message}; }
+}
+
+// ========== AUTH ==========
+function login(role) {
+  currentRole = role;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('role-label').textContent = roleLabels[role];
+  renderSidebar();
+  nav(roleNavs[role][0].id);
+}
+function logout() {
+  currentRole = null; cart = [];
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+function renderSidebar() {
+  document.getElementById('sidebar').innerHTML = roleNavs[currentRole].map(n =>
+    `<div class="nav-item" id="nav-${n.id}" onclick="nav('${n.id}')"><span class="nav-icon">${n.icon}</span>${n.label}</div>`
+  ).join('');
+}
+function nav(pageId) {
+  document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+  const el = document.getElementById('nav-' + pageId);
+  if(el) el.classList.add('active');
+  renderPage(pageId);
+}
+
+// ========== HELPERS ==========
+const C = () => document.getElementById('content');
+function loading() { C().innerHTML = '<div class="loader">⏳ กำลังโหลด...</div>'; }
+function fmt(n) { return Number(n||0).toLocaleString('th-TH'); }
+function timeAgo(d) {
+  const diff = Date.now() - new Date(d).getTime();
+  if(diff < 60000) return 'เพิ่งสั่ง';
+  return Math.floor(diff/60000) + ' นาทีที่แล้ว';
+}
+function statusLabel(s) {
+  return {pending:'รอครัว',cooking:'กำลังทำ',done:'เสร็จแล้ว',paid:'ชำระแล้ว',cancelled:'ยกเลิก'}[s] || s;
+}
+
+async function renderPage(id) {
+  loading();
+  switch(id) {
+    case 'dashboard':    await pgDashboard();   break;
+    case 'menu-mgmt':    await pgMenuMgmt();    break;
+    case 'orders-all':   await pgOrdersAll();   break;
+    case 'tables-view':  await pgTablesView();  break;
+    case 'staff-mgmt':   await pgStaffMgmt();   break;
+    case 'tables-front': await pgTablesFront(); break;
+    case 'orders-front': await pgOrdersFront(); break;
+    case 'payment':      await pgPayment();     break;
+    case 'kitchen':      await pgKitchen();     break;
+    case 'stock':        await pgStock();       break;
+    case 'cust-order':   await pgCustOrder();   break;
+    case 'cust-track':   await pgCustTrack();   break;
+    case 'cust-history': await pgCustHistory(); break;
+  }
+}
+
+// ========== DASHBOARD + REPORTS (รวมกัน) ==========
+async function pgDashboard() {
+  const [orders, tables, weekly] = await Promise.all([
+    api('/orders'),
+    api('/tables'),
+    api('/orders/weekly'),
+  ]);
+  const ord = orders||[], tbl = tables||[], wk = weekly||[];
+
+  const paid       = ord.filter(o => o.status==='paid');
+  const totalSales = paid.reduce((s,o) => s+(o.total||0), 0);
+  const occupied   = tbl.filter(t => t.status==='occupied').length;
+  const pending    = ord.filter(o => o.status==='pending').length;
+  const cooking    = ord.filter(o => o.status==='cooking').length;
+
+  // เมนูนิยม
+  const cnt = {};
+  ord.forEach(o => (o.items||[]).forEach(i => {
+    if(!cnt[i.name]) cnt[i.name] = {name:i.name, count:0, rev:0};
+    cnt[i.name].count += i.qty;
+    cnt[i.name].rev   += i.price * i.qty;
+  }));
+  const topItems = Object.values(cnt).sort((a,b) => b.count - a.count).slice(0,6);
+
+  // สถานะออเดอร์
+  const byStat = {};
+  ord.forEach(o => { byStat[o.status]=(byStat[o.status]||0)+1; });
+
+  // bar chart data
+  const maxVal = Math.max(...wk.map(d=>d.total), 1);
+
+  C().innerHTML = `
+    <h2>📊 แดชบอร์ด & รายงาน</h2>
+
+    <!-- STAT CARDS -->
+    <div class="grid g4" style="margin-bottom:20px">
+      <div class="stat-card">
+        <div class="stat-label">ยอดขายวันนี้ (ชำระแล้ว)</div>
+        <div class="stat-value accent">฿${fmt(totalSales)}</div>
+        <div class="stat-sub">จาก ${paid.length} ออเดอร์</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">โต๊ะที่ใช้งาน</div>
+        <div class="stat-value blue">${occupied}/${tbl.length}</div>
+        <div class="stat-sub">โต๊ะ</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">รอครัว / กำลังทำ</div>
+        <div class="stat-value red">${pending}</div>
+        <div class="stat-sub">กำลังทำ ${cooking} รายการ</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">เมนูขายดีอันดับ 1</div>
+        <div class="stat-value green" style="font-size:1rem;margin-top:4px">${topItems[0]?topItems[0].name:'-'}</div>
+        <div class="stat-sub">${topItems[0]?topItems[0].count:0} จาน</div>
+      </div>
+    </div>
+
+    <!-- ROW 2: chart + recent orders -->
+    <div class="grid g2" style="margin-bottom:16px">
+      <div class="card">
+        <h3>ยอดขายรายวัน 7 วันล่าสุด (เฉพาะชำระแล้ว)</h3>
+        <div class="bar-chart">
+          ${wk.map((d,i) => {
+            const isToday = i === wk.length-1;
+            const hasVal  = d.total > 0;
+            const h       = hasVal ? Math.round(d.total/maxVal*120) : 0;
+            return `<div class="bar-wrap">
+              <div class="bar-val ${hasVal?'':'zero'}">${hasVal?'฿'+(d.total/1000).toFixed(1)+'k':'-'}</div>
+              <div class="bar ${isToday?'today':''} ${hasVal?'':'empty'}" style="height:${h}px"></div>
+              <div class="bar-label">${d.day}<br/>${d.date}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        ${wk.every(d=>d.total===0)?'<div style="color:var(--muted);font-size:.85rem;margin-top:12px;text-align:center">ยังไม่มีออเดอร์ที่ชำระแล้ว</div>':''}
+      </div>
+      <div class="card">
+        <h3>ออเดอร์ล่าสุด</h3>
+        <table><thead><tr><th>โต๊ะ</th><th>รายการ</th><th>สถานะ</th><th>ราคา</th></tr></thead>
+        <tbody>${ord.slice(0,8).map(o=>`<tr>
+          <td>โต๊ะ ${o.tableNumber}</td>
+          <td style="font-size:.82rem;color:var(--muted)">${(o.items||[]).slice(0,2).map(i=>i.name).join(', ')}${(o.items||[]).length>2?'...':''}</td>
+          <td><span class="badge badge-${o.status}">${statusLabel(o.status)}</span></td>
+          <td style="font-family:var(--mono);color:var(--accent)">฿${fmt(o.total)}</td>
+        </tr>`).join('')}</tbody></table>
+      </div>
+    </div>
+
+    <!-- ROW 3: top menu + order status -->
+    <div class="grid g2">
+      <div class="card">
+        <h3>เมนูขายดี</h3>
+        ${topItems.length===0 ? '<div style="color:var(--muted)">ยังไม่มีข้อมูล</div>' :
+        topItems.map((m,i)=>`
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+            <span style="font-family:var(--mono);color:var(--muted);width:20px">${i+1}</span>
+            <span style="flex:1">${m.name}</span>
+            <span style="font-family:var(--mono);color:var(--muted)">${m.count} จาน</span>
+            <span style="font-family:var(--mono);color:var(--accent)">฿${fmt(m.rev)}</span>
+          </div>`).join('')}
+      </div>
+      <div class="card">
+        <h3>สัดส่วนสถานะออเดอร์</h3>
+        ${ord.length===0 ? '<div style="color:var(--muted)">ยังไม่มีออเดอร์</div>' :
+        Object.entries(byStat).map(([s,c])=>`
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <span class="badge badge-${s}" style="width:90px;text-align:center">${statusLabel(s)}</span>
+            <div style="flex:1;background:var(--surface2);border-radius:4px;height:8px">
+              <div style="background:var(--accent);height:8px;border-radius:4px;width:${Math.round(c/ord.length*100)}%"></div>
+            </div>
+            <span style="font-family:var(--mono);color:var(--muted);width:24px;text-align:right">${c}</span>
+          </div>`).join('')}
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between">
+          <span style="color:var(--muted);font-size:.85rem">รายได้รวม</span>
+          <span style="font-family:var(--mono);color:var(--accent);font-weight:700">฿${fmt(totalSales)}</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ========== MENU MGMT ==========
+async function pgMenuMgmt() {
+  const menus = await api('/menus') || [];
+  C().innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h2>🍽️ จัดการเมนูอาหาร</h2>
+      <button class="btn btn-primary" onclick="showAddMenu()">+ เพิ่มเมนู</button>
+    </div>
+    <div class="card">
+      <table><thead><tr><th>เมนู</th><th>หมวดหมู่</th><th>ราคา</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+      <tbody>${menus.map(m=>`<tr>
+        <td>${m.emoji||'🍽️'} ${m.name}</td>
+        <td>${m.category}</td>
+        <td style="font-family:var(--mono);color:var(--accent)">฿${m.price}</td>
+        <td><span class="badge ${m.available?'badge-done':'badge-cancelled'}">${m.available?'พร้อมขาย':'หมด'}</span></td>
+        <td>
+          <button class="btn btn-ghost btn-sm" onclick='showEditMenu(${JSON.stringify(m)})'>แก้ไข</button>
+          <button class="btn btn-danger btn-sm" style="margin-left:6px" onclick="deleteMenu('${m._id}')">ลบ</button>
+        </td>
+      </tr>`).join('')}</tbody></table>
+    </div>`;
+}
+
+function showAddMenu() {
+  modal('เพิ่มเมนูใหม่', `
+    <div class="fr">
+      <div class="fg"><label>ชื่อเมนู</label><input id="mn" placeholder="เช่น ผัดกะเพรา"/></div>
+      <div class="fg"><label>Emoji</label><input id="me" value="🍽️"/></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>ราคา (บาท)</label><input id="mp" type="number"/></div>
+      <div class="fg"><label>หมวดหมู่</label><select id="mc">
+        <option>อาหาร</option><option>เครื่องเคียง</option><option>เครื่องดื่ม</option><option>ของหวาน</option>
+      </select></div>
+    </div>`,
+  async () => {
+    const name = document.getElementById('mn').value.trim();
+    const price = +document.getElementById('mp').value;
+    if(!name||!price){ notify('กรุณากรอกข้อมูลให้ครบ','⚠️'); return; }
+    const r = await apiRaw('/menus', {method:'POST', body:JSON.stringify({name,price,emoji:document.getElementById('me').value||'🍽️',category:document.getElementById('mc').value})});
+    if(r.success){ closeModal(); nav('menu-mgmt'); notify('เพิ่มเมนูสำเร็จ','✅'); }
+    else notify(r.message||'เกิดข้อผิดพลาด','❌');
+  });
+}
+
+function showEditMenu(m) {
+  modal('แก้ไขเมนู', `
+    <div class="fr">
+      <div class="fg"><label>ชื่อเมนู</label><input id="mn" value="${m.name}"/></div>
+      <div class="fg"><label>Emoji</label><input id="me" value="${m.emoji||'🍽️'}"/></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>ราคา</label><input id="mp" type="number" value="${m.price}"/></div>
+      <div class="fg"><label>สถานะ</label><select id="ma">
+        <option value="1" ${m.available?'selected':''}>พร้อมขาย</option>
+        <option value="0" ${!m.available?'selected':''}>หมด</option>
+      </select></div>
+    </div>`,
+  async () => {
+    const r = await apiRaw('/menus/'+m._id, {method:'PUT', body:JSON.stringify({
+      name:document.getElementById('mn').value||m.name,
+      price:+document.getElementById('mp').value||m.price,
+      emoji:document.getElementById('me').value||m.emoji,
+      available:document.getElementById('ma').value==='1',
+    })});
+    if(r.success){ closeModal(); nav('menu-mgmt'); notify('แก้ไขสำเร็จ','✅'); }
+    else notify(r.message||'เกิดข้อผิดพลาด','❌');
+  });
+}
+
+async function deleteMenu(id) {
+  if(!confirm('ยืนยันการลบเมนูนี้?')) return;
+  await apiRaw('/menus/'+id, {method:'DELETE'});
+  nav('menu-mgmt'); notify('ลบเมนูแล้ว','🗑️');
+}
+
+// ========== ORDERS ALL ==========
+async function pgOrdersAll() {
+  const orders = await api('/orders') || [];
+  C().innerHTML = `
+    <h2>📋 ออเดอร์ทั้งหมด</h2>
+    <div class="card">
+      <table><thead><tr><th>โต๊ะ</th><th>รายการ</th><th>ราคา</th><th>สถานะ</th><th>เวลา</th><th>จัดการ</th></tr></thead>
+      <tbody>${orders.map(o=>`<tr>
+        <td>โต๊ะ ${o.tableNumber}</td>
+        <td style="font-size:.82rem;color:var(--muted)">${(o.items||[]).map(i=>i.name+' x'+i.qty).join(', ')}</td>
+        <td style="font-family:var(--mono);color:var(--accent)">฿${fmt(o.total)}</td>
+        <td><span class="badge badge-${o.status}">${statusLabel(o.status)}</span></td>
+        <td style="color:var(--muted);font-size:.8rem">${timeAgo(o.createdAt)}</td>
+        <td>
+          <select onchange="updateOrderStatus('${o._id}',this.value)" style="width:auto;font-size:.8rem;padding:4px 8px">
+            ${['pending','cooking','done','paid','cancelled'].map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${statusLabel(s)}</option>`).join('')}
+          </select>
+        </td>
+      </tr>`).join('')}</tbody></table>
+    </div>`;
+}
+
+async function updateOrderStatus(id, status) {
+  await apiRaw('/orders/'+id, {method:'PUT', body:JSON.stringify({status})});
+  notify('อัปเดตสถานะแล้ว','✅');
+}
+
+// ========== TABLES VIEW ==========
+async function pgTablesView() {
+  const tables = await api('/tables') || [];
+  C().innerHTML = `
+    <h2>🪑 แผนผังโต๊ะ</h2>
+    <div class="table-map">
+      ${tables.map(t=>`
+        <div class="table-card ${t.status}">
+          <div class="t-num">T${t.number}</div>
+          <div class="t-status"><span class="badge ${t.status==='occupied'?'badge-occupied':'badge-empty'}">${t.status==='occupied'?'มีลูกค้า':'ว่าง'}</span></div>
+          <div class="t-info">${t.seats} ที่นั่ง</div>
+        </div>`).join('')}
+    </div>`;
+}
+
+// ========== STAFF MGMT (มีปุ่มแก้ไข) ==========
+async function pgStaffMgmt() {
+  const staff = await api('/staff') || [];
+  const roleMap = {owner:'เจ้าของ',front:'หน้าร้าน',kitchen:'ครัว'};
+  C().innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h2>👥 จัดการพนักงาน</h2>
+      <button class="btn btn-primary" onclick="showAddStaff()">+ เพิ่มพนักงาน</button>
+    </div>
+    <div class="card">
+      <table><thead><tr><th>ชื่อ</th><th>บทบาท</th><th>เบอร์โทร</th><th>จัดการ</th></tr></thead>
+      <tbody>${staff.map(s=>`<tr>
+        <td>${s.name}</td>
+        <td><span class="badge ${s.role==='kitchen'?'badge-done':'badge-cooking'}">${roleMap[s.role]||s.role}</span></td>
+        <td>${s.phone||'-'}</td>
+        <td style="display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick='showEditStaff(${JSON.stringify(s)})'>แก้ไข</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteStaff('${s._id}')">ลบ</button>
+        </td>
+      </tr>`).join('')}</tbody></table>
+    </div>`;
+}
+
+function showAddStaff() {
+  modal('เพิ่มพนักงาน', `
+    <div class="fg"><label>ชื่อ-นามสกุล</label><input id="sn" placeholder="สมชาย ใจดี"/></div>
+    <div class="fg"><label>บทบาท</label><select id="sr">
+      <option value="front">พนักงานหน้าร้าน</option>
+      <option value="kitchen">พนักงานครัว</option>
+    </select></div>
+    <div class="fg"><label>เบอร์โทรศัพท์</label><input id="sp" placeholder="08X-XXX-XXXX"/></div>`,
+  async () => {
+    const name = document.getElementById('sn').value.trim();
+    if(!name){ notify('กรุณากรอกชื่อ','⚠️'); return; }
+    const r = await apiRaw('/staff', {method:'POST', body:JSON.stringify({name,role:document.getElementById('sr').value,phone:document.getElementById('sp').value})});
+    if(r.success){ closeModal(); nav('staff-mgmt'); notify('เพิ่มพนักงานสำเร็จ','✅'); }
+    else notify(r.message||'เกิดข้อผิดพลาด','❌');
+  });
+}
+
+function showEditStaff(s) {
+  modal('แก้ไขข้อมูลพนักงาน', `
+    <div class="fg"><label>ชื่อ-นามสกุล</label><input id="sn" value="${s.name}"/></div>
+    <div class="fg"><label>บทบาท</label><select id="sr">
+      <option value="front" ${s.role==='front'?'selected':''}>พนักงานหน้าร้าน</option>
+      <option value="kitchen" ${s.role==='kitchen'?'selected':''}>พนักงานครัว</option>
+    </select></div>
+    <div class="fg"><label>เบอร์โทรศัพท์</label><input id="sp" value="${s.phone||''}"/></div>`,
+  async () => {
+    const name = document.getElementById('sn').value.trim();
+    if(!name){ notify('กรุณากรอกชื่อ','⚠️'); return; }
+    const r = await apiRaw('/staff/'+s._id, {method:'PUT', body:JSON.stringify({
+      name,
+      role:  document.getElementById('sr').value,
+      phone: document.getElementById('sp').value,
+    })});
+    if(r.success){ closeModal(); nav('staff-mgmt'); notify('แก้ไขสำเร็จ','✅'); }
+    else notify(r.message||'เกิดข้อผิดพลาด','❌');
+  });
+}
+
+async function deleteStaff(id) {
+  if(!confirm('ยืนยันการลบพนักงาน?')) return;
+  await apiRaw('/staff/'+id, {method:'DELETE'});
+  nav('staff-mgmt'); notify('ลบพนักงานแล้ว','🗑️');
+}
+
+// ========== FRONT: TABLES ==========
+async function pgTablesFront() {
+  const tables = await api('/tables') || [];
+  C().innerHTML = `
+    <h2>🪑 จัดการโต๊ะ</h2>
+    <div class="table-map">
+      ${tables.map(t=>`
+        <div class="table-card ${t.status}" onclick="toggleTableFront('${t._id}','${t.status}',${t.number})">
+          <div class="t-num">T${t.number}</div>
+          <div class="t-status"><span class="badge ${t.status==='occupied'?'badge-occupied':'badge-empty'}">${t.status==='occupied'?'มีลูกค้า':'ว่าง'}</span></div>
+          <div class="t-info">${t.status==='empty'?'คลิกเพื่อเปิด':'คลิกเพื่อปิด'}</div>
+        </div>`).join('')}
+    </div>
+    <p style="color:var(--muted);margin-top:16px;font-size:.85rem">💡 คลิกที่โต๊ะเพื่อเปลี่ยนสถานะ</p>`;
+}
+
+async function toggleTableFront(id, status, num) {
+  const newStatus = status==='occupied' ? 'empty' : 'occupied';
+  await apiRaw('/tables/'+id, {method:'PUT', body:JSON.stringify({status:newStatus})});
+  nav('tables-front');
+  notify(`โต๊ะ ${num}: ${newStatus==='occupied'?'เปิดโต๊ะแล้ว':'ปิดโต๊ะแล้ว'}`, newStatus==='occupied'?'🟢':'⭕');
+}
+
+// ========== FRONT: ORDERS ==========
+async function pgOrdersFront() {
+  const [tables, orders] = await Promise.all([api('/tables?ts=' + Date.now()), api('/orders?ts=' + Date.now())]);
+  const tbl = tables||[], ord = orders||[];
+  const occupied = tbl.filter(t=>t.status==='occupied');
+  C().innerHTML = `
+    <h2>📋 ออเดอร์รายโต๊ะ</h2>
+    ${occupied.length===0 ? '<div class="card" style="text-align:center;padding:40px;color:var(--muted)">ไม่มีโต๊ะที่เปิดอยู่</div>' :
+    occupied.map(t=>{
+      const tOrd  = ord.filter(o=>o.tableNumber===t.number && !['paid','cancelled'].includes(o.status));
+      const tTotal = tOrd.reduce((s,o)=>s+(o.total||0), 0);
+      return `<div class="card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+          <strong>โต๊ะ ${t.number}</strong>
+          <span>รวม: <span style="color:var(--accent);font-family:var(--mono)">฿${fmt(tTotal)}</span></span>
+        </div>
+        ${tOrd.length===0 ? '<div style="color:var(--muted)">ยังไม่มีออเดอร์</div>' :
+        tOrd.map(o=>`
+          <div style="background:var(--surface2);border-radius:8px;padding:10px;margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+              <span style="font-size:.8rem;color:var(--muted)">${timeAgo(o.createdAt)}</span>
+              <span class="badge badge-${o.status}">${statusLabel(o.status)}</span>
+            </div>
+            ${(o.items||[]).map(i=>`<div class="order-item"><span class="oi-name">${i.name}</span><span class="oi-qty">x${i.qty}</span><span class="oi-price">฿${fmt(i.price*i.qty)}</span></div>`).join('')}
+          </div>`).join('')}
+      </div>`;
+    }).join('')}`;
+}
+
+// ========== PAYMENT (แก้บั๊กข้อมูลค้าง) ==========
+async function pgPayment() {
+  const [tables, orders] = await Promise.all([api('/tables'), api('/orders')]);
+  const tbl = tables||[], ord = orders||[];
+
+  // กรองเฉพาะออเดอร์ที่ยังไม่ชำระและไม่ยกเลิก
+  const activeOrders = ord.filter(o => !['paid','cancelled'].includes(o.status));
+
+  // จับคู่กับโต๊ะที่ occupied และมีออเดอร์จริง
+  const payable = tbl
+    .filter(t => t.status==='occupied')
+    .map(t => ({
+      ...t,
+      activeOrders: activeOrders.filter(o => o.tableNumber === t.number)
+    }))
+    .filter(t => t.activeOrders.length > 0);
+
+  C().innerHTML = `
+    <h2>💳 ชำระเงิน</h2>
+    ${payable.length===0 ? '<div class="card" style="text-align:center;padding:60px;color:var(--muted)"><div style="font-size:3rem;margin-bottom:12px">✅</div><div>ไม่มีโต๊ะที่รอชำระเงิน</div></div>' : ''}
+    <div class="grid g2">
+      ${payable.map(t => {
+        const total = t.activeOrders.reduce((s,o) => s+(o.total||0), 0);
+        const ids = JSON.stringify(t.activeOrders.map(o => o._id)).replace(/"/g, '&quot;');
+        return `<div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3 style="margin:0">โต๊ะ ${t.number}</h3>
+            <span class="badge badge-occupied">${t.activeOrders.length} ออเดอร์</span>
+          </div>
+          ${t.activeOrders.map(o => `
+            <div style="margin-bottom:8px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                <span style="font-size:.8rem;color:var(--muted)">${timeAgo(o.createdAt)}</span>
+                <span class="badge badge-${o.status}">${statusLabel(o.status)}</span>
+              </div>
+              ${(o.items||[]).map(i=>`<div class="order-item"><span class="oi-name">${i.name}</span><span class="oi-qty">x${i.qty}</span><span class="oi-price">฿${fmt(i.price*i.qty)}</span></div>`).join('')}
+            </div>`).join('<hr class="divider"/>')}
+          <div class="divider"></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:16px">
+            <strong style="font-size:1.05rem">รวมทั้งหมด</strong>
+            <strong style="color:var(--accent);font-family:var(--mono);font-size:1.2rem">฿${fmt(total)}</strong>
+          </div>
+          <button class="btn btn-success" style="width:100%;padding:12px" onclick="processPayment('${t._id}','${ids}',${t.number})">
+            ✅ รับชำระเงิน ฿${fmt(total)}
+          </button>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+// แก้บั๊ก: อัปเดตทุกออเดอร์ → set table empty → reload
+async function processPayment(tableId, orderIdsRaw, tableNum) {
+  notify('กำลังดำเนินการ...', '⏳');
+
+  try {
+    // แปลง String กลับเป็น Array
+    const orderIds = typeof orderIdsRaw === 'string' ? JSON.parse(orderIdsRaw) : orderIdsRaw;
+
+    // 1. อัปเดตสถานะทุกออเดอร์
+    await Promise.all(orderIds.map(id =>
+      apiRaw('/orders/' + id, { method: 'PUT', body: JSON.stringify({ status: 'paid' }) })
+    ));
+
+    // 2. บังคับ set table เป็น empty
+    await apiRaw('/tables/' + tableId, { method: 'PUT', body: JSON.stringify({ status: 'empty' }) });
+
+    notify(`โต๊ะ ${tableNum} ชำระเงินสำเร็จ! 🎉`, '💳');
+    await pgPayment(); 
+  } catch (e) {
+    console.error(e);
+    notify('เกิดข้อผิดพลาดในการชำระเงิน', '❌');
+  }
+}
+
+// ========== KITCHEN ==========
+async function pgKitchen() {
+  const orders = await api('/orders') || [];
+  const active  = orders
+    .filter(o => ['pending','cooking'].includes(o.status))
+    .sort((a,b) => new Date(a.createdAt)-new Date(b.createdAt));
+  C().innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h2>👨‍🍳 คิวครัว</h2>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span style="color:var(--muted);font-size:.85rem">${active.length} รายการ</span>
+        <button class="btn btn-ghost btn-sm" onclick="nav('kitchen')">🔄 รีเฟรช</button>
+      </div>
+    </div>
+    ${active.length===0 ? '<div class="card" style="text-align:center;padding:40px;color:var(--muted)">✅ ไม่มีออเดอร์รอ</div>' :
+    active.map(o => {
+      const age    = Date.now()-new Date(o.createdAt).getTime();
+      const urgent = age > 600000;
+      return `<div class="kitchen-card ${urgent?'urgent':'normal'}">
+        <div class="kh">
+          <span class="kt">🪑 โต๊ะ ${o.tableNumber}</span>
+          <span class="ktm">⏱ ${timeAgo(o.createdAt)}${urgent?' ⚠️ นานมาก!':''}</span>
+        </div>
+        ${o.note?`<div style="color:var(--accent);font-size:.82rem;margin-bottom:8px">📝 ${o.note}</div>`:''}
+        ${(o.items||[]).map(i=>`<div class="order-item"><span class="oi-name">${i.name}</span><span class="oi-qty">x${i.qty}</span></div>`).join('')}
+        <div style="display:flex;gap:8px;margin-top:12px">
+          ${o.status==='pending'?`<button class="btn btn-primary btn-sm" onclick="kitchenOp('${o._id}','cooking')">รับออเดอร์</button>`:''}
+          ${o.status==='cooking'?`<button class="btn btn-success btn-sm" onclick="kitchenOp('${o._id}','done')">เสร็จแล้ว ✓</button>`:''}
+          <button class="btn btn-ghost btn-sm" onclick="kitchenOp('${o._id}','cancelled')">ยกเลิก</button>
+        </div>
+      </div>`;
+    }).join('')}`;
+}
+
+async function kitchenOp(id, status) {
+  await apiRaw('/orders/'+id, {method:'PUT', body:JSON.stringify({status})});
+  nav('kitchen');
+  notify({cooking:'รับออเดอร์แล้ว 👨‍🍳',done:'เสร็จแล้ว! แจ้งเสิร์ฟ 🔔',cancelled:'ยกเลิกออเดอร์'}[status],'✅');
+}
+
+// ========== STOCK ==========
+async function pgStock() {
+  const stocks = await api('/stock') || [];
+  C().innerHTML = `
+    <h2>📦 สต๊อกวัตถุดิบ</h2>
+    <div class="card">
+      <table><thead><tr><th>วัตถุดิบ</th><th>คงเหลือ</th><th>หน่วย</th><th>ขั้นต่ำ</th><th>สถานะ</th><th>แก้ไข</th></tr></thead>
+      <tbody>${stocks.map(s=>`<tr>
+        <td>${s.emoji||'📦'} ${s.name}</td>
+        <td style="font-family:var(--mono)" id="sq-${s._id}">${s.qty}</td>
+        <td>${s.unit}</td>
+        <td style="font-family:var(--mono);color:var(--muted)">${s.minQty}</td>
+        <td><span class="badge ${s.qty>=s.minQty?'badge-done':'badge-cancelled'}">${s.qty>=s.minQty?'เพียงพอ':'ใกล้หมด!'}</span></td>
+        <td style="display:flex;gap:6px;align-items:center">
+          <input id="si-${s._id}" type="number" value="${s.qty}" step=".5" style="width:80px"/>
+          <button class="btn btn-ghost btn-sm" onclick="updateStock('${s._id}')">บันทึก</button>
+        </td>
+      </tr>`).join('')}</tbody></table>
+    </div>`;
+}
+
+async function updateStock(id) {
+  const val = parseFloat(document.getElementById('si-'+id)?.value||0);
+  await apiRaw('/stock/'+id, {method:'PUT', body:JSON.stringify({qty:val})});
+  document.getElementById('sq-'+id).textContent = val;
+  notify('อัปเดตสต๊อกแล้ว','📦');
+}
+
+// ========== CUSTOMER: ORDER ==========
+async function pgCustOrder() {
+  const menus = await api('/menus') || [];
+  const cats  = [...new Set(menus.map(m=>m.category))];
+  const cartTotal = cart.reduce((s,i)=>s+i.price*i.qty, 0);
+  C().innerHTML = `
+    <h2>🛒 สั่งอาหาร (โต๊ะ ${CUSTOMER_TABLE})</h2>
+    <div style="display:grid;grid-template-columns:1fr 280px;gap:20px">
+      <div>
+        ${cats.map(cat=>`
+          <h3>${cat}</h3>
+          <div class="menu-grid">
+            ${menus.filter(m=>m.category===cat).map(m=>{
+              const inCart = cart.find(c=>c.menuId===m._id);
+              return `<div class="menu-card ${!m.available?'out':''} ${inCart?'selected':''}" onclick="${m.available?`addToCart('${m._id}','${m.name}',${m.price},'${m.emoji||''}')`:''}" >
+                ${!m.available?'<div class="out-badge">หมด</div>':''}
+                <span class="m-emoji">${m.emoji||'🍽️'}</span>
+                <div class="m-name">${m.name}</div>
+                <div class="m-price">฿${m.price}</div>
+                ${inCart?`<div style="color:var(--green);font-size:.75rem;margin-top:3px">✓ ${inCart.qty} ชิ้น</div>`:''}
+              </div>`;
+            }).join('')}
+          </div>`).join('')}
+      </div>
+      <div>
+        <div class="card" style="position:sticky;top:76px">
+          <h3>ตะกร้า</h3>
+          ${cart.length===0 ? '<div style="color:var(--muted);text-align:center;padding:20px">ยังไม่มีรายการ</div>' :
+          cart.map(i=>`
+            <div class="order-item">
+              <span class="oi-name">${i.name}</span>
+              <button class="btn btn-ghost btn-sm" onclick="changeQty('${i.menuId}',-1)">−</button>
+              <span class="oi-qty">${i.qty}</span>
+              <button class="btn btn-ghost btn-sm" onclick="changeQty('${i.menuId}',1)">+</button>
+              <span class="oi-price">฿${fmt(i.price*i.qty)}</span>
+            </div>`).join('')}
+          <div class="divider"></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:14px">
+            <strong>รวม</strong>
+            <strong style="color:var(--accent);font-family:var(--mono)">฿${fmt(cartTotal)}</strong>
+          </div>
+          <div class="fg"><label>หมายเหตุ</label><textarea id="order-note" rows="2" placeholder="เช่น ไม่เผ็ด, ไม่ใส่ผัก"></textarea></div>
+          <button class="btn btn-primary" style="width:100%" onclick="submitOrder()" ${cart.length===0?'disabled':''}>สั่งอาหาร</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function addToCart(menuId, name, price, emoji) {
+  const ex = cart.find(c=>c.menuId===menuId);
+  if(ex) ex.qty++;
+  else cart.push({menuId, name, price:Number(price), emoji, qty:1});
+  nav('cust-order');
+}
+
+function changeQty(menuId, delta) {
+  const item = cart.find(c=>c.menuId===menuId);
+  if(!item) return;
+  item.qty += delta;
+  if(item.qty<=0) cart = cart.filter(c=>c.menuId!==menuId);
+  nav('cust-order');
+}
+
+async function submitOrder() {
+  if(!cart.length) return;
+  const note  = document.getElementById('order-note')?.value||'';
+  const total = cart.reduce((s,i)=>s+i.price*i.qty, 0);
+  const items = cart.map(c=>({menuId:c.menuId,name:c.name,price:c.price,qty:c.qty}));
+  const r = await apiRaw('/orders', {method:'POST', body:JSON.stringify({tableNumber:CUSTOMER_TABLE, items, note, total})});
+  if(r.success || r._id){
+    cart = [];
+    notify('สั่งอาหารสำเร็จ! รอสักครู่นะครับ 🍜','✅');
+    nav('cust-track');
+  } else notify(r.message||'เกิดข้อผิดพลาด','❌');
+}
+
+// ========== CUSTOMER: TRACK ==========
+async function pgCustTrack() {
+  const orders   = await api('/orders') || [];
+  const myOrders = orders.filter(o=>o.tableNumber===CUSTOMER_TABLE && !['paid','cancelled'].includes(o.status));
+  C().innerHTML = `
+    <h2>🔍 ติดตามออเดอร์ (โต๊ะ ${CUSTOMER_TABLE})</h2>
+    <button class="btn btn-ghost btn-sm" onclick="nav('cust-track')" style="margin-bottom:16px">🔄 รีเฟรช</button>
+    ${myOrders.length===0 ? '<div class="card" style="text-align:center;padding:40px;color:var(--muted)">ยังไม่มีออเดอร์</div>' :
+    myOrders.map(o=>`
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+          <div style="color:var(--muted);font-size:.85rem">${timeAgo(o.createdAt)}</div>
+          <span class="badge badge-${o.status}">${statusLabel(o.status)}</span>
+        </div>
+        ${o.note?`<div style="color:var(--accent);font-size:.82rem;margin-bottom:8px">📝 ${o.note}</div>`:''}
+        ${(o.items||[]).map(i=>`<div class="order-item"><span class="oi-name">${i.name}</span><span class="oi-qty">x${i.qty}</span><span class="oi-price">฿${fmt(i.price*i.qty)}</span></div>`).join('')}
+        <div style="text-align:right;margin-top:10px;color:var(--accent);font-family:var(--mono);font-weight:700">฿${fmt(o.total)}</div>
+        ${o.status==='done'?'<div style="color:var(--green);margin-top:8px">✅ อาหารพร้อมเสิร์ฟแล้ว!</div>':''}
+      </div>`).join('')}`;
+}
+
+// ========== CUSTOMER: HISTORY ==========
+async function pgCustHistory() {
+  const orders   = await api('/orders') || [];
+  const myOrders = orders.filter(o=>o.tableNumber===CUSTOMER_TABLE);
+  C().innerHTML = `
+    <h2>📜 ประวัติการสั่งอาหาร</h2>
+    <div class="card">
+      <table><thead><tr><th>รายการ</th><th>ราคา</th><th>สถานะ</th><th>เวลา</th></tr></thead>
+      <tbody>${myOrders.length===0 ?
+        '<tr><td colspan="4" style="text-align:center;color:var(--muted)">ยังไม่มีประวัติ</td></tr>' :
+        myOrders.map(o=>`<tr>
+          <td style="font-size:.82rem">${(o.items||[]).map(i=>i.name+' x'+i.qty).join(', ')}</td>
+          <td style="font-family:var(--mono);color:var(--accent)">฿${fmt(o.total)}</td>
+          <td><span class="badge badge-${o.status}">${statusLabel(o.status)}</span></td>
+          <td style="color:var(--muted);font-size:.8rem">${timeAgo(o.createdAt)}</td>
+        </tr>`).join('')}
+      </tbody></table>
+    </div>`;
+}
+
+// ========== MODAL ==========
+function modal(title, body, onConfirm) {
+  closeModal();
+  const mo = document.createElement('div');
+  mo.className = 'modal-overlay'; mo.id = 'modal-overlay';
+  mo.innerHTML = `<div class="modal-box">
+    <div class="modal-title">${title}</div>${body}
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="__mc()">บันทึก</button>
+    </div></div>`;
+  document.body.appendChild(mo);
+  window.__mc = onConfirm;
+  mo.addEventListener('click', e=>{ if(e.target===mo) closeModal(); });
+}
+function closeModal() { document.getElementById('modal-overlay')?.remove(); }
+
+// ========== NOTIFY ==========
+function notify(msg, icon='ℹ️') {
+  const n = document.createElement('div');
+  n.className = 'notif';
+  n.innerHTML = `${icon} ${msg}`;
+  document.body.appendChild(n);
+  setTimeout(()=>n.remove(), 3000);
+}
+</script>
+</body>
+</html>
